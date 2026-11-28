@@ -12,7 +12,7 @@ Undergraduate coursework, algorithm implementations, analytical reports, and pro
 
 ```text
 dsa-java-2026/
-├── final-project/             # Final project guidelines, topic catalog, and brainstorm plans
+├── final-project/             # Final project guidelines, plans, and pointer to shared repo (`ht2905/protein-pocket-analyzer`)
 ├── in-class-assignments/      # In-class algorithmic exercises and quizzes
 ├── lecture-slides/            # Official course theoretical slides
 ├── midterm-review/            # Comprehensive review guide, cheatsheets, and exam solutions
@@ -37,7 +37,7 @@ Overview of algorithmic techniques and complexity evaluations across the curricu
 - **Lab 07 – Trees, Heaps & Graph/Tree Traversals:**
   Complete binary trees, rooted trees, preorder/inorder/postorder tree walks, Binary Search Trees (insertion & search), priority queues, tree reconstruction, and tree parity/distance traversals.
 - **In-Class Assignments & Final Project:**
-  CLRS-aligned divide-and-conquer Merge Sort with sentinels, custom singly linked lists (`SLList`), session exercises, and final project design plans (`final-project/`).
+  CLRS-aligned divide-and-conquer Merge Sort with sentinels, custom singly linked lists (`SLList`), session exercises, and final project planning docs (`final-project/`, implementation hosted at [ht2905/protein-pocket-analyzer](https://github.com/ht2905/protein-pocket-analyzer)).
 
 ---
 
