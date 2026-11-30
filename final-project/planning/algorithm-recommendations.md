@@ -1,6 +1,6 @@
 # Protein Pocket Geometry Analyzer — Algorithm ROI, Rubric Reconciliation & Implementation Guide
 
-> **Reconciled against:** [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md) and [plan-discussion.md](file:///home/ht2905/projects/dsa-java-2026/final-project/plan-discussion.md)
+> **Reconciled against:** [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md) and [plan-discussion.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/plan-discussion.md)
 
 ---
 
@@ -10,7 +10,7 @@ Reading [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026
 
 > *"If your chosen topic is too simple, you should extend its scope or investigate more challenging algorithmic problems. Extensions should strengthen the DSA content, not merely add more GUI features... The goal is not just to build something that works, but to understand why it works, how it works, and how to make it more efficient."*
 
-Comparing the original [plan-discussion.md](file:///home/ht2905/projects/dsa-java-2026/final-project/plan-discussion.md) against the guidelines exposes **four concrete gaps** we should close right now:
+Comparing the original [plan-discussion.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/plan-discussion.md) against the guidelines exposes **four concrete gaps** we should close right now:
 
 | Guideline Requirement | Risk in Basic Plan | High-ROI Algorithmic Upgrade (Closes the Gap) |
 |---|---|---|
@@ -396,7 +396,7 @@ Your Rust `Atom` struct (`id`, `x`, `y`, `z`, `residue_id`) only needs **3D coor
 
 All structures below are free, open-access, and downloadable directly from the **RCSB Protein Data Bank** (`https://www.rcsb.org/`). Together they cover small drug pockets, elongated geometry, and multi-hundred-thousand-atom macromolecular complexes:
 
-| PDB ID | Structure | Approx. Atoms | Format | Bound Ligand(s) | Role in Your Project & Experiments |
+| PDB ID | Structure | Approx. Atoms | Format | Bound Ligand(s) | Role in Project & Experiments |
 |---|---|---:|---|---|---|
 | **`1HSG`** | HIV-1 Protease + Indinavir | ~1,686 | `.pdb` | `MK1` (Indinavir) | **Primary GUI Demo & E1/E3/E8:** Classic, textbook drug-binding pocket; fast to render in Plotly 3D. |
 | **`4HHB`** | Human Deoxyhemoglobin | ~4,779 | `.pdb` | 4 × `HEM` (Heme) | **Multi-Pocket Test (E3/E5):** Globular tetramer with 4 distinct binding pockets. |

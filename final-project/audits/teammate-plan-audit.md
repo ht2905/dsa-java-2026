@@ -1,7 +1,7 @@
 # Teammate Plan Audit: `DSA Project.docx` vs. `algorithm-recommendations.md`
 
-> **Audited document:** [DSA Project.docx](file:///home/ht2905/projects/dsa-java-2026/final-project/DSA%20Project.docx) (teammate NPL's working plan, including 6 embedded diagrams/tables/timetables)
-> **Baseline plan:** [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md)
+> **Audited document:** [DSA Project.docx](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/DSA%20Project.docx) (teammate NPL's working plan, including 6 embedded diagrams/tables/timetables)
+> **Baseline plan:** [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md)
 > **Course rubric:** [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md)
 > **Timeline context:** Tentative completion around **Mon, 14/12/2026** (~15 days from 29/11/2026).
 
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Your teammate's plan in [DSA Project.docx](file:///home/ht2905/projects/dsa-java-2026/final-project/DSA%20Project.docx) is **structurally well-aligned** with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md): it adopts **Recommended Split Option 1** (NPL owns the skeleton, Brute Force, and Uniform Grid; you own the **KD-Tree** and complexity analysis), uses squared Euclidean distance (`||p_i - q||_2^2 <= r^2`), enforces a shared `SpatialIndex` contract and benchmark harness, combines synthetic + real protein inputs, and keeps the GUI simple.
+Your teammate's plan in [DSA Project.docx](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/DSA%20Project.docx) is **structurally well-aligned** with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md): it adopts **Recommended Split Option 1** (NPL owns the skeleton, Brute Force, and Uniform Grid; you own the **KD-Tree** and complexity analysis), uses squared Euclidean distance (`||p_i - q||_2^2 <= r^2`), enforces a shared `SpatialIndex` contract and benchmark harness, combines synthetic + real protein inputs, and keeps the GUI simple.
 
 The **main gap** is **algorithmic depth**: the teammate's doc currently stops at a basic, radius-only implementation (textbook HashMap/dense Grid + generic KD-Tree) and defers all extensions. Under [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md) §1 and §5, that risks looking too simple unless you lock in **targeted algorithmic upgrades** ($k$-NN with Max-Heap pruning, KD-Tree split/bucket ablations, Compact CSR Grid or Cell-AABB pruning, and a lightweight Contact Graph + Union-Find module), concrete Rust interfaces, a fixed PDB/synthetic dataset ladder, and a single GUI stack right now.
 
@@ -38,7 +38,7 @@ The **main gap** is **algorithmic depth**: the teammate's doc currently stops at
 ### Critical
 
 #### 1. Basic Radius-Only Scope Lacks the Rubric's "Limitations → Meaningful Improvements" Depth
-- **Evidence:** `DSA Project.docx` `P041–P068` and `image3.png` specify only fixed-radius search, a standard hash-map/dense grid (`P054`), and a generic binary KD-tree (`P064`). All clustering/graph features are pushed to *"Extensions — only after the core works"* (`image3.png`). Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L13-L20) and [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md#L16-L39) (*"If your chosen topic is too simple, you should extend its scope or investigate more challenging algorithmic problems."*).
+- **Evidence:** `DSA Project.docx` `P041–P068` and `image3.png` specify only fixed-radius search, a standard hash-map/dense grid (`P054`), and a generic binary KD-tree (`P064`). All clustering/graph features are pushed to *"Extensions — only after the core works"* (`image3.png`). Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L13-L20) and [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md#L16-L39) (*"If your chosen topic is too simple, you should extend its scope or investigate more challenging algorithmic problems."*).
 - **Confidence:** High
 - **Fix:** Keep v1 minimal so integration works early, but commit now to **one concrete algorithmic upgrade per owner** plus one small shared graph module:
   - **Your KD-Tree:** Flat `Vec<KdNode>` arena + `SplitStrategy::Cyclic` vs. `SplitStrategy::LongestSpread` + leaf-bucket $B$ tuning + **exact $k$-NN via bounded Max-Heap** (`knn_query`).
@@ -50,20 +50,20 @@ The **main gap** is **algorithmic depth**: the teammate's doc currently stops at
 ### High
 
 #### 2. `SpatialIndex` Trait, `QueryStats`, and Floating-Point Semantics Are Not Locked Down Yet
-- **Evidence:** `DSA Project.docx` `image1.png` only lists conceptual labels (`Atom · Residue · Point3 · Atom ID`, `Build · Query · QueryStats · Common results`), and `P017` defers metrics: *"Note about QueryStats: Algorithms have their own types of tasks; they cannot all be reduced to a single number. ( More clearly later )"*. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L46-L80).
+- **Evidence:** `DSA Project.docx` `image1.png` only lists conceptual labels (`Atom · Residue · Point3 · Atom ID`, `Build · Query · QueryStats · Common results`), and `P017` defers metrics: *"Note about QueryStats: Algorithms have their own types of tasks; they cannot all be reduced to a single number. ( More clearly later )"*. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L46-L80).
 - **Confidence:** High
-- **Fix:** Send NPL the exact Rust contract from [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L50-L78) (`Atom`, `QueryStats`, `QueryResult`, `SpatialIndex` with both `radius_query` and `knn_query`) before coding starts. Explicitly agree on three exactness rules:
+- **Fix:** Send NPL the exact Rust contract from [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L50-L78) (`Atom`, `QueryStats`, `QueryResult`, `SpatialIndex` with both `radius_query` and `knn_query`) before coding starts. Explicitly agree on three exactness rules:
   1. Squared distance check `dx*dx + dy*dy + dz*dz <= r*r` (inclusive boundary).
   2. `(coord / cell_size).floor() as i32` for negative PDB coordinates (never `as i32` truncation).
   3. `f64::total_cmp` + deterministic `(dist_sq, atom_idx)` sorting for exact brute-force parity tests.
 
 #### 3. Input Data Specification, Preprocessing Rules, and Real-Protein Ladder Are Unspecified
-- **Evidence:** `DSA Project.docx` `P022–P029` leaves *"How is the pocket defined?"* and *"How do we choose the data input?"* as open questions, and `image4.png` E7 only states *"Selected protein-pocket datasets"*. No PDB IDs, `.pdb` vs. `.cif` handling ($> 99{,}999$ atoms), water/altLoc filtering, or synthetic cloud parameters are defined. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L362-L434).
+- **Evidence:** `DSA Project.docx` `P022–P029` leaves *"How is the pocket defined?"* and *"How do we choose the data input?"* as open questions, and `image4.png` E7 only states *"Selected protein-pocket datasets"*. No PDB IDs, `.pdb` vs. `.cif` handling ($> 99{,}999$ atoms), water/altLoc filtering, or synthetic cloud parameters are defined. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L362-L434).
 - **Confidence:** High
 - **Fix:** Own this immediately as the domain lead: adopt the 5-structure RCSB ladder (`1HSG`, `4HHB`, `1C1G`, `1AON`, `4V5D`), the 4 deterministic synthetic clouds (Uniform Cube, Clustered Gaussian Mixture, Anisotropic Needle, Edge-Case Fixtures), and a tiny Python preprocessor (`gemmi` or `biopython`) that outputs normalized CSVs (`id,x,y,z,residue_id,is_ligand`) with waters (`HOH`) stripped, `altLoc` in `{' ', 'A'}`, `MODEL 1` only, and pockets defined as all protein `ATOM` records within $r \in [8, 12]\text{ \AA}$ of the ligand centroid.
 
 #### 4. Experiment Matrix Missing KD-Tree Ablation (E7) and Contact Graph Benchmark (E8)
-- **Evidence:** `DSA Project.docx` `image4.png` defines E1–E7, where E6 tunes the Grid (`Different cell sizes`) and E7 is real-structure validation. There is **no KD-Tree optimization experiment** (split heuristic or leaf-bucket size) and **no all-pairs Contact Graph benchmark**. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L428-L433) and [line 475](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L475).
+- **Evidence:** `DSA Project.docx` `image4.png` defines E1–E7, where E6 tunes the Grid (`Different cell sizes`) and E7 is real-structure validation. There is **no KD-Tree optimization experiment** (split heuristic or leaf-bucket size) and **no all-pairs Contact Graph benchmark**. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L428-L433) and [line 475](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L475).
 - **Confidence:** High
 - **Fix:** Extend the shared experiment matrix with:
   - **E7b (KD-Tree Ablation):** `Cyclic` vs. `LongestSpread` split + leaf capacity $B \in \{1, 8, 16, 32\}$ on elongated tropomyosin (`1C1G`) and the synthetic Anisotropic Needle cloud.
@@ -74,14 +74,14 @@ The **main gap** is **algorithmic depth**: the teammate's doc currently stops at
 ### Medium
 
 #### 5. Frontend Stack Is Undecided Across Three Languages and Lacks a Rust Integration Path
-- **Evidence:** `DSA Project.docx` `P006` lists `"Frontend ( UI/UX): python, R, javascript"` and `P069` mentions drawing graphs in R, with no chosen GUI framework or Rust-to-GUI communication protocol. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L437-L460).
+- **Evidence:** `DSA Project.docx` `P006` lists `"Frontend ( UI/UX): python, R, javascript"` and `P069` mentions drawing graphs in R, with no chosen GUI framework or Rust-to-GUI communication protocol. Contrast with [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L437-L460).
 - **Confidence:** High
 - **Fix:** Pick **one** low-friction stack today to fit the 15-day window: **Rust CLI binary (JSON/CSV output) + Python Streamlit & Plotly 3D GUI** (`subprocess.run` — Plan B in `algorithm-recommendations.md` §8 avoids `maturin`/PyO3 cross-machine build friction). Keep R (`ggplot2`) strictly for offline report charts if you prefer it over Python `matplotlib`.
 
 #### 6. No Section-by-Section Plan or Schedule for the ~20-Page Technical Report
 - **Evidence:** `DSA Project.docx` `T019` assigns `"finalize GUI and report"` generically to `"Together"`, and `P072–P076` notes a tentative **14/12/2026** finish without milestones. [final-project_guidelines.md](file:///home/ht2905/projects/dsa-java-2026/final-project/final-project_guidelines.md#L60-L158) requires ~20 body pages across 7 specific sections (no UML/ER/DB diagrams).
 - **Confidence:** High
-- **Fix:** Adopt the 7-section page budget and ownership split from [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L464-L478) and set 3 hard checkpoints:
+- **Fix:** Adopt the 7-section page budget and ownership split from [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L464-L478) and set 3 hard checkpoints:
   - **Day 4 (Dec 3):** Rust contract locked, Brute Force oracle passing E1, normalized PDB + synthetic CSVs ready.
   - **Day 9 (Dec 8):** Upgraded Grid + Upgraded KD-Tree + Contact Graph DSU passing 100% parity tests; E1–E8 benchmark CSVs exported.
   - **Day 13 (Dec 12):** Simple Streamlit GUI wired to Rust CLI + complete 20-page report draft.
@@ -90,7 +90,7 @@ The **main gap** is **algorithmic depth**: the teammate's doc currently stops at
 #### 7. Draft Complexity Statements Omit Output-Sensitive Bounds and Rust Arena Layout
 - **Evidence:** `DSA Project.docx` `P056` and `P066` describe Grid and KD-Tree query times qualitatively without the output-sensitive term $+ K$ (Grid: $O(1 + K)$ under bounded steric density with $h \approx r$; KD-Tree: $O(\log N + K)$ for small $r$ and $O(N^{2/3} + K)$ in general 3D range search). `P064` describes KD-Tree as a pointer-style binary tree rather than a flat `Vec<KdNode>` arena.
 - **Confidence:** High
-- **Fix:** Since you own **Complexity Analysis** (`T019`), include full output-sensitive bounds, $Q$-query amortized breakeven ($T_{\text{build}} + Q \cdot T_{\text{query}}$ vs. $Q \cdot O(N)$), and static-vs-dynamic update trade-offs in Report §4; build your KD-Tree using the flat `Vec<KdNode>` arena from [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/algorithm-recommendations.md#L96-L303) to avoid Rust lifetime/pointer boilerplate.
+- **Fix:** Since you own **Complexity Analysis** (`T019`), include full output-sensitive bounds, $Q$-query amortized breakeven ($T_{\text{build}} + Q \cdot T_{\text{query}}$ vs. $Q \cdot O(N)$), and static-vs-dynamic update trade-offs in Report §4; build your KD-Tree using the flat `Vec<KdNode>` arena from [algorithm-recommendations.md](file:///home/ht2905/projects/dsa-java-2026/final-project/planning/algorithm-recommendations.md#L96-L303) to avoid Rust lifetime/pointer boilerplate.
 
 ---
 
