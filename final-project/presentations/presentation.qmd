@@ -1,0 +1,268 @@
+---
+title: "Protein pocket geometry as 3D proximity search"
+subtitle: "Comparing UniformGrid, HashGrid, KD-Tree, and DynamicKdTree on real atom coordinates"
+author: "DSA Final Project · protein-pocket-analyzer"
+date: "2026-12-24"
+format:
+  revealjs:
+    width: 1600
+    height: 900
+    margin: 0.06
+    center: false
+    slide-level: 2
+    slide-number: c/t
+    progress: true
+    transition: fade
+    transition-speed: fast
+    theme: [default, editorial_reveal.scss]
+    embed-resources: false
+    code-line-numbers: false
+    highlight-style: github
+---
+
+## One question, an 83× gap {.hook-slide}
+
+[On hemoglobin (`4HHB`, 4,558 atoms), finding every 4 Å contact takes:]{.hook-lead}
+
+::: {.hook-compare}
+::: {.hook-stat .before}
+[20.8M]{.hook-number}
+[`dist²` checks · `BruteForce` (22.1 ms)]{.hook-caption}
+:::
+
+[→]{.hook-arrow .fragment}
+
+::: {.hook-stat .after .fragment}
+[251k]{.hook-number}
+[`dist²` checks · `UniformGrid` (3.3 ms)]{.hook-caption}
+:::
+:::
+
+[Today we show how to cut that work by **83×** — with **identical** output.]{.hook-punchline .fragment}
+
+::: {.notes}
+Pause here for 10 seconds before showing any diagram. On real hemoglobin (4HHB, 4,558 atoms), checking every pair within 4 Å takes 20.8 million distance checks by brute force. Click once to reveal 251k — identical 27,664 contact edges, verified against BruteForce. That single gap motivates everything in this talk.
+:::
+
+## Every pocket question reduces to three 3D neighbor queries
+
+![](figures/fig-01_pipeline.svg){fig-align="center"}
+
+::: {.incremental}
+- **Core contract:** Every index implements exact `radius_query` against a `BruteForce` oracle.
+- **Work metric:** Count `dist²` evaluations directly alongside wall-clock latency.
+- **Real scale:** Four structures from `1HSG` (1,559 atoms) up to ribosome `4V5D` (296,042 atoms).
+:::
+
+::: {.notes}
+Start with the shared pipeline. We parse real PDB and mmCIF coordinates into a flat 3D point cloud, then run three spatial queries: fixed-radius search, exact k-nearest neighbors, and a 4 Å contact graph grouped with Union-Find. Notice that every query compares squared distances so we skip square roots, and every benchmark run checks its output against BruteForce for exact parity.
+:::
+
+## Steric exclusion bounds real protein density, not synthetic clouds
+
+![2D projections comparing HIV-1 protease (1HSG) with synthetic clustered and elongated needle clouds.](figures/fig-02_distributions.svg)
+
+::: {.slide-note}
+Synthetic clouds match `src/datagen.rs` (Gaussian blobs and 100:1:1 rods) to expose worst-case behavior each index hides on globular proteins.
+:::
+
+::: {.notes}
+Real proteins behave very differently from arbitrary point clouds. Atoms cannot overlap because of van der Waals steric exclusion, so a fixed cube around an atom in 1HSG holds only a bounded number of neighbors. On the right, we put two synthetic stress tests next to 1HSG: tight Gaussian clusters break uniform grids, and a 100-to-1 elongated rod breaks cyclic KD-trees.
+:::
+
+## Drag q to see AABB corner clamping skip 48% of the bounding cube
+
+<iframe class="widget-frame" src="widgets/grid_aabb.html?embed=1&bg=alabaster" title="Interactive Spatial Grid AABB Pruning Playground" loading="lazy"></iframe>
+
+::: {.slide-note}
+Default matches our shared 6-atom pocket (`q = (6.5, 6.5)`, `r = 2.5 Å`, `h = 4.0 Å`). In 3D, a sphere fills only `π/6 ≈ 52.4%` of its bounding cube — corner clamping drops dead corners before any lookup.
+:::
+
+::: {.notes}
+Interactive demo! Drag the blue dot q around the grid, or slide r and h. With the default q = (6.5, 6.5), r = 2.5 Å, h = 4.0 Å, the red line highlights corner (4, 4) of cell (0, 0): d² = 12.5 > 6.25, so it is pruned before any hash lookup. Toggle "AABB corner clamp" off to show the wasted checks returning.
+:::
+
+## Two linear passes pack grid cells into one contiguous array
+
+![](figures/fig-04_grid-csr.svg){fig-align="center"}
+
+::: {.slide-note}
+Compact CSR replaces per-cell `Vec` allocations with one flat `sorted_atoms[]` slice indexed by `offsets[]`. Always use `floor()`, never raw `as i32`, for negative PDB coordinates.
+:::
+
+::: {.notes}
+A naive hash grid gives every occupied cell its own heap-allocated vector. On a large structure like the 4V5D ribosome, that scatters tens of thousands of tiny buffers across memory. Our CSR build fixes that in two linear passes: pass one counts atoms per cell and computes a prefix sum into offsets; pass two scatters each atom directly into sorted_atoms. Atoms A0 and A5 start at opposite ends of the input array, yet end up adjacent in cell (2, 1) for a single sequential read.
+:::
+
+## A flat node arena eliminates pointer chasing in KD-trees
+
+::: {.columns}
+::: {.column width="64%"}
+![Post-order flat arena storing split planes and leaf buckets as integer indices.](figures/fig-05_kdtree-arena.svg)
+:::
+::: {.column width="36%"}
+::: {.incremental}
+- **Quickselect build:** `select_nth_unstable_by` finds each median in linear time.
+- **Flat memory:** Nodes live in one `Vec<KdNode>` with integer child offsets.
+- **Leaf bucket B = 16:** Linear L1 scan beats chasing four extra tree levels.
+:::
+:::
+:::
+
+::: {.notes}
+Instead of heap-allocating Boxed tree nodes connected by pointers, we store the entire balanced KD-tree in one contiguous vector. Internal nodes record their split axis, split value, and integer indices for left and right children. Stopping recursion at leaf capacity B = 16 means the bottom of each search reads up to 16 adjacent atom indices in cache.
+:::
+
+## LongestSpread cuts distance checks by 3.3× on 100k elongated points
+
+![Cyclic vs. LongestSpread on synthetic needle (n = 100,000, r = 4 Å, leaf B = 16; full `--release` suite).](figures/fig-06_ablation-needle.svg)
+
+::: {.slide-note}
+Source: `results/kdtree_sweep.csv` (`--release`, 200 queries). `LongestSpread`: **163.3** `dist²` calls, **45.5** nodes, **0.76 µs** vs. `Cyclic`: **531.1** calls, **161.0** nodes, **2.79 µs** (**3.7×** faster).
+:::
+
+::: {.notes}
+A textbook cyclic KD-tree blindly alternates x, y, and z. On a 100-to-1 elongated rod at n = 100,000, cutting the narrow axes creates skinny strips that query spheres slice across constantly. LongestSpread measures the widest axis first and splits that one instead. At B = 16, it cuts distance checks from 531 to 163 per query (3.3× less work), nodes from 161 to 46 (3.5× fewer), and latency from 2.79 µs to 0.76 µs (3.7× faster).
+:::
+
+## Step through the shrinking Max-Heap sphere in exact k-NN
+
+<iframe class="widget-frame" src="widgets/knn_heap.html?embed=1&bg=alabaster" title="Synced KD-Tree k-NN Max-Heap Stepper" loading="lazy"></iframe>
+
+::: {.slide-note}
+Why a Max-Heap for minimum distances? `heap.peek()` returns the *worst* of the current `k` best atoms in `O(1)`, setting the exact pruning radius for every remaining wall. (Use buttons or `j` / `k`.)
+:::
+
+::: {.notes}
+Step through all 5 frames with Next (or press 'j' so Reveal.js stays on this slide). Frame 2 fills the heap with A2 (1.25) and A4 (21.25), setting a huge amber circle. Frame 3 checks Leaf #0 and rejects A1 (40.50). Frame 4 is the aha moment: A0 arrives at 4.00, evicts A4, and the circle snaps down 5.3×. Frame 5 shows wall #5 (Δ² = 9.00 > 4.00) pruned immediately!
+:::
+
+## Tombstones and a pending buffer keep KD-tree edits O(1)
+
+![](figures/fig-08_dynamic-lifecycle.svg){fig-align="center"}
+
+::: {.slide-note}
+`DynamicKdTree` wraps the static `KdTree` without modifying its arena layout. `rebuild_count()` tracks full O(n log n) compactions across edits.
+:::
+
+::: {.notes}
+A static KD-tree normally requires a full rebuild whenever an atom moves, is inserted, or gets deleted. DynamicKdTree avoids that by buffering new insertions in a small pending vector and flagging deletions with boolean tombstones in O(1). Queries search the static tree while skipping tombstones, then scan pending linearly. Once pending reaches max(sqrt(n), 64) or tombstones hit 25% of the tree, we compact the live points into a fresh balanced tree.
+:::
+
+## UniformGrid stays flat across a 190× jump in protein size
+
+![Full `--release` real-protein ladder (`1HSG`, `4HHB`, `1AON`, `4V5D`) at `r = 4 Å` (`results/real.csv`).](figures/fig-09_real-scaling.svg)
+
+::: {.slide-note}
+On ribosome `4V5D` (296,042 atoms, `r = 4 Å`): `UniformGrid` runs **32.6** `dist²` calls (**0.31 µs**/query, **1,065×** faster) vs. `BruteForce` (**296,042** calls, **330.2 µs**). Built in **8.6 ms**.
+:::
+
+::: {.notes}
+This is the real payoff of the full --release benchmark suite. Moving from HIV-1 protease (1HSG, 1,559 atoms) all the way up to the 296,042-atom ribosome (4V5D) is a 190× jump in size. BruteForce climbs straight up to 330 microseconds per query. UniformGrid stays essentially flat—35.6, 42.3, 35.1, 32.6 distance checks, and 0.26 to 0.31 microseconds per query—because steric exclusion keeps local atom density constant.
+:::
+
+## Spatial indexing cuts 4HHB contact-graph work by 83×
+
+::: {.kpi-strip}
+::: {.kpi .fragment}
+[20.8M → 251k]{.kpi-value}
+[Total `dist²` calls on `4HHB` (`r = 4 Å`)]{.kpi-label}
+:::
+::: {.kpi .fragment}
+[22.0 → 3.2 ms]{.kpi-value}
+[Wall-clock query time (`UniformGrid`, 6.8× faster)]{.kpi-label}
+:::
+::: {.kpi .fragment}
+[2.03M edges]{.kpi-value}
+[`4V5D` ribosome solved in 229 ms (`UniformGrid`)]{.kpi-label}
+:::
+:::
+
+![Contact graph distance work and runtime across all five real structures (results/kdtree/contact_graph.csv).](figures/fig-10_contact-graph.svg){.fragment}
+
+::: {.notes}
+Click through the three KPIs as you speak them, then reveal the chart. All-pairs contact graphs turn every atom into a query, which hurts brute force quadratically. On hemoglobin 4HHB with 4,558 atoms, BruteForce runs 20.8 million distance checks in 22.1 milliseconds. UniformGrid runs 251 thousand checks in 3.3 milliseconds—an 83-fold cut in work—while KdTree runs 475 thousand checks in 3.9 milliseconds. All three indices return the exact same 27,664 edges and one connected component through Disjoint Set Union.
+:::
+
+## Live demo: five indices, exact parity, and pruning traces
+
+::: {.columns}
+::: {.column width="52%"}
+[Walkthrough sequence (`cargo run --release --bin gui`)]{.cue-title}
+
+::: {.incremental}
+1. **Real pocket:** Inspect `1HSG` around `MK1` with `SearchTrace` boxes enabled.
+2. **Elongated shape:** Switch to `needle`, flip `Cyclic` vs. `LongestSpread`, compare `dist²` calls.
+3. **Query modes:** Toggle radius `4 Å` vs. exact *k*-NN and check `diff vs BruteForce`.
+4. **Dynamic edits:** Batch `+25` inserts and deletes until `rebuild_count` increments.
+:::
+:::
+::: {.column width="48%"}
+[What stays visible on screen]{.cue-title}
+
+- Live `dist²` work ratio (`× fewer` vs. `BruteForce`)
+- Scanned-hit, scanned-empty, and pruned trace layers
+- Pending buffer size, tombstones, and rebuild counter
+- Exact parity check across all five indices
+:::
+:::
+
+::: {.notes}
+At this point, switch to the Rust eframe GUI in Light presenter mode. Walk through those four steps in order: first the HIV protease binding pocket in 1HSG to show real pruning boxes, then a synthetic needle cloud to demonstrate LongestSpread versus Cyclic live, then toggle k-NN, and finally push DynamicKdTree across its rebuild threshold so the audience sees pending and tombstones drop back to zero.
+:::
+
+## Backup slides {.section-slide visibility="uncounted"}
+
+Complexity matrix, full `--release` leaf ablation, and dynamic workload results.
+
+## Complexity matrix across all implemented structures {.backup-slide visibility="uncounted"}
+
+| Structure | Build | Radius query | Update (ins / del) | Space |
+| :--- | :--- | :--- | :--- | :--- |
+| `BruteForce` | O(1) | O(N) | O(1) / O(1) | O(1) extra |
+| `UniformGrid` (CSR) | O(N) | O(1 + K) bounded density | Rebuild O(N) | O(N + G) |
+| `HashGrid` | O(N) | O(1 + K) bounded density | O(1) / O(1) amort. | O(N) |
+| `KdTree` (flat arena) | O(N log N) | O(N^(2/3) + K) typ. | Rebuild O(N log N) | O(N) |
+| `DynamicKdTree` | O(N log N) | O(query + pending) | O(1) amort. + rebuild | O(N) |
+
+::: {.slide-note}
+Contact graph construction runs N radius queries plus Union-Find (path compression + union by rank) at O(α(N)) amortized per edge. `DynamicKdTree` rebuilds when `pending ≥ max(√n, 64)` or `tombstones ≥ 25%` of the static tree.
+:::
+
+## Leaf bucket B = 16 balances work and memory on 1AON (58,870 atoms) {.backup-slide visibility="uncounted"}
+
+| Dataset (`r = 4 Å`, `LongestSpread`) | Leaf B | `dist²` / query | Nodes / query | Tree bytes |
+| :--- | :---: | :---: | :---: | :---: |
+| `1AON` (58,870 atoms) | 4 | 54.3 | 55.6 | 1,021,888 |
+| `1AON` (58,870 atoms) | **16** | **97.1** | **30.6** | **432,064** |
+| `1AON` (58,870 atoms) | 64 | 208.9 | 19.0 | 284,608 |
+
+::: {.slide-note}
+Source: `results/kdtree_sweep.csv` (`--release`, 200 queries). Moving from `B = 4` to `B = 16` cuts tree memory by **2.4×** and node visits by **1.8×** on `1AON`.
+:::
+
+## Dynamic workload comparison at n₀ = 100,000 (10,000 ops) {.backup-slide visibility="uncounted"}
+
+| Distribution | Mix (ins/del/q) | Index | Total ms | Rebuilds | `dist²` / query |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| `uniform` | `50/25/25` | `HashGrid` | 16.96 | 0 | 905.9 |
+| `uniform` | `50/25/25` | `DynamicKdTree` | 211.05 | 15 | 964.7 |
+| `uniform` | `10/10/80` | `HashGrid` | 52.99 | 0 | 895.6 |
+| `uniform` | `10/10/80` | `DynamicKdTree` | 113.14 | 3 | 947.5 |
+
+::: {.slide-note}
+Source: `results/dynamic.csv` (`--release`, `r = 8 Å`, 5-run median). `HashGrid` handles update-heavy streams without rebuilding (`0` rebuilds), while `DynamicKdTree` amortizes compaction across `3` rebuilds under query-heavy traffic.
+:::
+
+## Benchmark status and reproducibility {.backup-slide visibility="uncounted"}
+
+- **Full `--release` suite complete:** `scaling.csv`, `real.csv` (incl. `1AON`, `4V5D`), `grid_sweep.csv`, `kdtree_sweep.csv`, and `dynamic.csv` all generated on `AMD Ryzen 5 4600H` (`rustc 1.100.0`, seed `0x5eed2026be7c0001`).
+- **Peak synthetic result (`n = 1,000,000`, `r = 4 Å`):** `UniformGrid` cuts query latency from **1,223 µs** (`BruteForce`) to **1.13 µs** (**1,082×** faster).
+- **Reproduce:**
+
+```sh
+cargo run --release --bin bench -- --suite all --out results/
+cargo run --release --bin bench_kdtree -- --out-dir results/kdtree
+```
+
+- **Verification:** Every row asserts exact result parity against `BruteForce` (`matches_brute = true`).
