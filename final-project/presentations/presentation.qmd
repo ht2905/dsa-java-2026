@@ -28,7 +28,7 @@ title-slide-attributes:
   data-background-repeat: "no-repeat"
 ---
 
-## A protein binding pocket is a 3D neighbor search
+## Think of a protein pocket as a 3D point-cloud search
 
 ::: {.eyebrow-row}
 [[1. Context]{.crumb-active} · 2. Grids · 3. Trees · 4. Results · 5. Demo]{}
@@ -36,9 +36,9 @@ title-slide-attributes:
 
 ::: {.columns}
 ::: {.column width="54%"}
-- A protein structure (`PDB`/`mmCIF`) is a 3D cloud of atom coordinates measured in Ångströms (1 Å = 0.1 nm).
-- A **binding pocket** is the cavity where a drug molecule (`MK1`) sits; atoms within **4 Å** form its contact shell.
-- Three pocket questions map directly to spatial queries: contact shell (`radius_query`), closest neighbors (*k*-NN), and connected clusters (contact graph + Union-Find).
+- A protein file (`PDB`/`mmCIF`) is a list of 3D points `(x, y, z)`, one per atom, measured in Ångströms (1 Å = 0.1 nm).
+- A **binding pocket** is a cavity on the protein's surface where a small drug molecule (`MK1`) fits.
+- Finding which protein atoms touch or bump into the drug is a **4 Å radius search**. The same point cloud supports closest-atom (*k*-NN) and connected-cluster queries (contact graph + Union-Find).
 :::
 ::: {.column width="46%"}
 ![HIV-1 protease (`1HSG`) with bound ligand `MK1` (vermilion) and its 4 Å pocket shell (teal).](figures/fig-00_1hsg-pocket.png)
@@ -46,7 +46,7 @@ title-slide-attributes:
 :::
 
 ::: {.notes}
-Before jumping into algorithms, here is the biology in one minute. A PDB or mmCIF file gives us a list of (x, y, z) coordinates for every atom in a protein, measured in Ångströms (one tenth of a nanometer). Here is HIV-1 protease (1HSG) with a drug molecule, MK1, sitting inside its binding pocket. When structural biologists ask which atoms touch that drug, they mean every atom within 4 Å. That single biological question becomes a 3D radius query, alongside k-nearest neighbors and building a contact graph with Union-Find.
+You do not need a biology background for this talk. In software terms, a protein structure file is just a list of 3D coordinates, one point per atom, measured in Ångströms (0.1 nanometers). The cavity on the right is a binding pocket on HIV-1 protease (1HSG), holding a small drug molecule called MK1 in red. When scientists ask which atoms touch that drug, they are asking for every 3D point within 4 Å of it. That turns the biology into three classic DSA problems: radius search, k-nearest neighbors, and a contact graph grouped with Union-Find.
 :::
 
 ## One question, an 83× gap {.hook-slide}
@@ -89,6 +89,26 @@ On real hemoglobin (4HHB, 4,558 atoms), checking every pair within 4 Å takes 20
 
 ::: {.notes}
 All five indices live behind one Rust trait, SpatialIndex, so comparisons stay fair. We parse real PDB and mmCIF coordinates into a flat 3D point cloud, then run radius queries, exact k-NN, and a 4 Å contact graph grouped with Union-Find. Every query compares squared distances to avoid square roots, and every run verifies exact output parity against BruteForce.
+:::
+
+## Where dynamic insert and delete actually apply on 3D atoms
+
+::: {.eyebrow-row}
+[[1. Context]{.crumb-active} · 2. Grids · 3. Trees · 4. Results · 5. Demo]{}
+:::
+
+| Use case | What happens to the 3D points | Best fit |
+| :--- | :--- | :--- |
+| **Ligand / fragment placement & clash checking** *(primary)* | Insert candidate atoms into a fixed pocket, call `radius_query` for steric clashes or contacts, and delete if rejected. | `HashGrid` / `DynamicKdTree` |
+| **Local side-chain edits & solvent toggling** *(secondary)* | Replace one residue's side chain (e.g., alanine scanning) or toggle waters/ions on a mostly fixed scaffold. | `DynamicKdTree` / `HashGrid` |
+| **Frozen PDB reads & full MD** *(caveat)* | A single frozen PDB needs zero edits; in full MD where almost every atom moves per step, engines rebuild cell lists instead of using tombstones. | `UniformGrid` / cell-list rebuild |
+
+::: {.slide-note}
+Dynamic indices make sense when a small subset of atoms changes inside a mostly fixed pocket. For one-shot reads of a static PDB, static `UniformGrid` wins.
+:::
+
+::: {.notes}
+A fair question is why we bothered implementing insert and delete if a PDB file is static. For a single frozen file read once, you do not need them: UniformGrid is faster. Dynamic edits matter when the protein scaffold stays mostly fixed and only a few atoms change. The clearest example is ligand or fragment placement: insert candidate atoms into a pocket, run a radius query to check for overlaps (steric clashes) or contacts, and delete them if the pose fails. Small local edits like swapping one side chain (alanine scanning) or toggling water and ion atoms work the same way. In full molecular dynamics, where nearly every atom moves on every time step, simulation engines usually rebuild a cell list instead of maintaining tombstones in a DynamicKdTree.
 :::
 
 ## Steric exclusion bounds real protein density, not synthetic clouds
@@ -239,14 +259,14 @@ Grids use fixed-size cubes, which waste work on empty space and elongated clouds
 **Cost:** **O(n log n)** build, **O(n)** space.
 :::
 
-<iframe class="widget-frame compact" src="widgets/kdtree_build.html?embed=1&bg=alabaster" title="Interactive KD-Tree Build: LongestSpread vs Cyclic" loading="lazy"></iframe>
+<iframe class="widget-frame compact" src="widgets/kdtree_build.html?embed=1&bg=alabaster" title="Interactive 3D KD-Tree Build: LongestSpread vs Cyclic (x, y, z)" loading="lazy"></iframe>
 
 ::: {.slide-note}
-Toggle **LongestSpread** vs. **Cyclic** on the needle cloud (`j` / `k` to step).
+Drag to rotate in 3D or snap to **XY / XZ / YZ**; toggle **LongestSpread** vs. **Cyclic (x, y, z)** (`j` / `k` to step).
 :::
 
 ::: {.notes}
-Instead of heap-allocating boxed tree nodes with pointers, we store the whole balanced KD-tree in one contiguous vector. Internal nodes record their split axis, split value, and integer indices for left and right children. Flip between LongestSpread and Cyclic on the elongated needle: Cyclic blindly splits the narrow y axis, creating skinny strips that query spheres slice right across.
+Instead of heap-allocating boxed tree nodes with pointers, we store the whole balanced KD-tree in one contiguous vector. Internal nodes record their split axis (x, y, or z), split value, and integer indices for left and right children. Drag the 3D box to inspect depth and flip between LongestSpread and Cyclic (x, y, z) on the 24×4×4 elongated needle: Cyclic cuts x once and then slices lengthwise along narrow y and z, creating long skinny pencils that query spheres slice right across.
 :::
 
 ## LongestSpread cuts dist² checks 3.3× on 100k needle
@@ -284,7 +304,7 @@ A textbook cyclic KD-tree alternates x, y, and z blindly. On a 100-to-1 rod with
 <iframe class="widget-frame" src="widgets/knn_heap.html?embed=1&bg=alabaster" title="Synced KD-Tree k-NN Max-Heap Stepper" loading="lazy"></iframe>
 
 ::: {.slide-note}
-Max-Heap returns the *worst* of `k` best in `O(1)` (`j` / `k` to step). Finds `[A2, A0]` in 4 checks instead of 6.
+2D `(x, y)` slice shown for exact distance clarity (`z` uses the same `Δ² = (q[axis] − split)²` rule). Max-Heap returns the *worst* of `k` best in `O(1)` (`j` / `k` to step); finds `[A2, A0]` in 4 checks instead of 6.
 :::
 
 ::: {.notes}
