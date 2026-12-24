@@ -915,4 +915,8 @@ z
    <rect x="455.859609" y="60.838625" width="350.520391" height="197.168109"/>
   </clipPath>
  </defs>
+ <g id="direct_annotations">
+  <text style="font-weight: 700; font-size: 9.4px; font-family: 'Inter', 'IBM Plex Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1b4d47; paint-order: stroke; stroke: #faf8f5; stroke-width: 3.5px" x="150" y="88">4HHB: 83× fewer</text>
+  <text style="font-weight: 700; font-size: 9.4px; font-family: 'Inter', 'IBM Plex Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1b4d47; paint-order: stroke; stroke: #faf8f5; stroke-width: 3.5px" x="564" y="88">4HHB: 6.8× faster</text>
+ </g>
 </svg>

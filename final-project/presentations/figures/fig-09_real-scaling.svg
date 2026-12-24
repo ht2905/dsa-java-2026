@@ -934,6 +934,10 @@ L 525.877969 17.896875
     <text style="font-size: 10.5px; font-family: 'Inter', 'IBM Plex Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a2024" x="534.277969" y="21.571875" transform="rotate(-0 534.277969 21.571875)">UniformGrid</text>
    </g>
   </g>
+  <g id="direct_annotations">
+   <text style="font-weight: 700; font-size: 9.6px; font-family: 'Inter', 'IBM Plex Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1b4d47; paint-order: stroke; stroke: #faf8f5; stroke-width: 3.5px" x="212" y="206">UniformGrid: 33–42 checks across 190× growth</text>
+   <text style="font-weight: 700; font-size: 9.6px; font-family: 'Inter', 'IBM Plex Sans', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle; fill: #1b4d47; paint-order: stroke; stroke: #faf8f5; stroke-width: 3.5px" x="652" y="210">0.26–0.31 µs/query (1,072× faster at 4V5D)</text>
+  </g>
  </g>
  <defs>
   <clipPath id="p9555185444">

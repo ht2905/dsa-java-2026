@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KD-Tree Flat Arena Build — Cyclic vs LongestSpread</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #1a2024;
+      --muted: #526068;
+      --rule: #e2e8f0;
+      --blue: #0072b2;
+      --blue-fill: #e8f3fa;
+      --teal: #008764;
+      --teal-fill: #e6f6f1;
+      --amber: #c26a00;
+      --amber-fill: #fef3e2;
+      --danger: #b43b28;
+      --sans: "Fira Sans", "Liberation Sans", system-ui, sans-serif;
+      --mono: "Fira Code", "Cascadia Mono", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+    body.embed-mode { padding: 4px 8px; background: transparent; }
+    body.embed-mode.embed-alabaster { background: #faf8f5; }
+
+    .sheet { max-width: 1180px; margin: 0 auto; }
+    header { padding-bottom: 10px; border-bottom: 1.5px solid var(--ink); margin-bottom: 10px; }
+    body.embed-mode header, body.embed-mode footer { display: none; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .subtitle { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0 10px;
+      border-bottom: 1px solid var(--rule);
+      flex-wrap: wrap;
+    }
+    .btn-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    button {
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+    button.primary { background: var(--blue-fill); border-color: var(--blue); color: #004c78; }
+    button.active { background: var(--teal-fill); border-color: var(--teal); color: #00523d; }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 18px;
+      margin-top: 12px;
+      align-items: start;
+    }
+    @media (max-width: 840px) { .workspace { grid-template-columns: 1fr; } }
+
+    svg#stage {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--rule);
+      background: #ffffff;
+    }
+
+    .side { display: flex; flex-direction: column; gap: 10px; }
+    .panel { border: 1px solid var(--rule); background: #fff; padding: 10px 12px; }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat { border-top: 2px solid var(--blue); padding-top: 4px; }
+    .stat.warn { border-top-color: var(--danger); }
+    .stat.good { border-top-color: var(--teal); }
+    .s-label { font-size: 11px; color: var(--muted); }
+    .s-val { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+
+    table.arena {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    table.arena th {
+      text-align: left;
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--ink);
+      padding: 3px 5px;
+    }
+    table.arena td {
+      padding: 3px 5px;
+      border-bottom: 1px solid var(--rule);
+    }
+    table.arena tr.current td { background: var(--blue-fill); font-weight: 700; }
+
+    footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--rule);
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <header>
+      <h1>KD-Tree Flat Arena Build — Cyclic vs. LongestSpread</h1>
+      <p class="subtitle">Median splits (Quickselect) pack nodes into one contiguous <code>Vec&lt;KdNode&gt;</code> with integer child offsets.</p>
+    </header>
+
+    <div class="controls">
+      <div class="btn-group">
+        <button id="btn-prev" type="button">← Prev</button>
+        <button id="btn-next" type="button" class="primary">Next split →</button>
+        <button id="btn-all" type="button">Show all</button>
+      </div>
+      <div class="btn-group">
+        <button id="ds-needle" type="button" class="active">Needle (elongated)</button>
+        <button id="ds-pocket" type="button">Pocket (6 atoms)</button>
+      </div>
+      <div class="btn-group">
+        <button id="rule-longest" type="button" class="active">LongestSpread</button>
+        <button id="rule-cyclic" type="button">Cyclic (x, y)</button>
+      </div>
+    </div>
+
+    <section class="workspace">
+      <svg id="stage" viewBox="0 0 640 400" role="img" aria-label="KD-Tree median split visualization"></svg>
+      <div class="side">
+        <div class="panel">
+          <div class="panel-title">Split Quality</div>
+          <div class="stats-row">
+            <div class="stat">
+              <div class="s-label">Splits shown</div>
+              <div id="st-splits" class="s-val">0 / 0</div>
+            </div>
+            <div class="stat good" id="box-aspect">
+              <div class="s-label">Max leaf aspect</div>
+              <div id="st-aspect" class="s-val">1.0×</div>
+            </div>
+            <div class="stat">
+              <div class="s-label">Arena nodes</div>
+              <div id="st-nodes" class="s-val">0</div>
+            </div>
+          </div>
+          <p id="desc" style="font-size: 13.5px; color: #334155; margin: 8px 0 0; line-height: 1.4;"></p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Flat Arena (Vec&lt;KdNode&gt;)</div>
+          <table class="arena">
+            <thead>
+              <tr><th>id</th><th>kind</th><th>axis / split</th><th>children / range</th></tr>
+            </thead>
+            <tbody id="arena-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Why LongestSpread wins on needles:</strong> Flip between <code>LongestSpread</code> and <code>Cyclic</code> on the elongated dataset. Cyclic splits the narrow <code>y</code> axis repeatedly, producing skinny boxes that query spheres slice across.
+    </footer>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const IS_EMBED = params.has("embed");
+    if (IS_EMBED) {
+      document.body.classList.add("embed-mode");
+      if (params.get("bg") === "alabaster") document.body.classList.add("embed-alabaster");
+    }
+
+    const DATASETS = {
+      pocket: {
+        name: "Pocket (6 atoms)",
+        leafCap: 2,
+        w: 16, h: 12,
+        pts: [
+          { id: "A0", x: 8.5, y: 6.5 },
+          { id: "A1", x: 2.0, y: 2.0 },
+          { id: "A2", x: 5.5, y: 6.0 },
+          { id: "A3", x: 14.5, y: 7.5 },
+          { id: "A4", x: 3.0, y: 9.5 },
+          { id: "A5", x: 9.5, y: 5.0 },
+        ],
+      },
+      needle: {
+        name: "Elongated Needle",
+        leafCap: 2,
+        w: 16, h: 12,
+        pts: [
+          { id: "P0", x: 1.2, y: 5.4 },
+          { id: "P1", x: 3.0, y: 6.8 },
+          { id: "P2", x: 5.1, y: 5.1 },
+          { id: "P3", x: 7.2, y: 6.9 },
+          { id: "P4", x: 9.0, y: 5.3 },
+          { id: "P5", x: 11.2, y: 6.7 },
+          { id: "P6", x: 13.0, y: 5.2 },
+          { id: "P7", x: 14.8, y: 6.6 },
+        ],
+      },
+    };
+
+    let dsKey = "needle";
+    let rule = "longest"; // "longest" | "cyclic"
+    let splitStep = 99;
+    let built = { nodes: [], splits: [], leaves: [] };
+
+    const PAD_L = 40, PAD_T = 22, PLOT_W = 576, PLOT_H = 348;
+    const sx = (x, w) => PAD_L + (x / w) * PLOT_W;
+    const sy = (y, h) => PAD_T + ((h - y) / h) * PLOT_H;
+
+    function buildTree() {
+      const ds = DATASETS[dsKey];
+      const idx = ds.pts.map((_, i) => i);
+      const nodes = [];
+      const splits = [];
+      const leaves = [];
+
+      function rec(start, end, depth, box) {
+        const count = end - start;
+        if (count <= ds.leafCap) {
+          const id = nodes.length;
+          nodes.push({ id, leaf: true, start, end, box: { ...box }, ids: idx.slice(start, end) });
+          leaves.push(nodes[id]);
+          return id;
+        }
+        // Compute bbox of slice
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (let i = start; i < end; i++) {
+          const p = ds.pts[idx[i]];
+          if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x;
+          if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+        }
+        const axis = rule === "longest" ? ((x1 - x0) >= (y1 - y0) ? 0 : 1) : (depth % 2);
+        const slice = idx.slice(start, end).sort((a, b) => axis === 0 ? ds.pts[a].x - ds.pts[b].x : ds.pts[a].y - ds.pts[b].y);
+        for (let i = 0; i < slice.length; i++) idx[start + i] = slice[i];
+        const mid = start + Math.floor(count / 2);
+        const splitVal = axis === 0 ? ds.pts[idx[mid]].x : ds.pts[idx[mid]].y;
+
+        const leftBox = { ...box };
+        const rightBox = { ...box };
+        if (axis === 0) { leftBox.x1 = splitVal; rightBox.x0 = splitVal; }
+        else { leftBox.y1 = splitVal; rightBox.y0 = splitVal; }
+
+        const myId = nodes.length;
+        nodes.push({ id: myId, leaf: false, axis, val: splitVal, left: -1, right: -1, box: { ...box } });
+        splits.push({ nodeId: myId, axis, val: splitVal, box: { ...box }, depth });
+
+        const left = rec(start, mid, depth + 1, leftBox);
+        const right = rec(mid, end, depth + 1, rightBox);
+        nodes[myId].left = left;
+        nodes[myId].right = right;
+        return myId;
+      }
+
+      rec(0, idx.length, 0, { x0: 0, x1: ds.w, y0: 0, y1: ds.h });
+      built = { nodes, splits, leaves };
+      splitStep = Math.min(splitStep, splits.length);
+    }
+
+    function el(tag, attrs = {}, parent = null) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+
+    function render() {
+      const ds = DATASETS[dsKey];
+      const svg = document.getElementById("stage");
+      svg.innerHTML = "";
+
+      // Outer box
+      el("rect", { x: PAD_L, y: PAD_T, width: PLOT_W, height: PLOT_H, fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 1.3 }, svg);
+
+      // Axis ticks
+      for (let gx = 0; gx <= ds.w; gx += 4) {
+        const t = el("text", { x: sx(gx, ds.w), y: PAD_T + PLOT_H + 18, "text-anchor": "middle", "font-size": 12, fill: "#64748b", "font-family": "Fira Code, monospace" }, svg);
+        t.textContent = gx;
+      }
+      for (let gy = 0; gy <= ds.h; gy += 4) {
+        const t = el("text", { x: PAD_L - 8, y: sy(gy, ds.h) + 4, "text-anchor": "end", "font-size": 12, fill: "#64748b", "font-family": "Fira Code, monospace" }, svg);
+        t.textContent = gy;
+      }
+
+      // Draw active split planes
+      const shown = built.splits.slice(0, splitStep);
+      shown.forEach((sp, k) => {
+        const isLast = k === shown.length - 1;
+        const col = sp.axis === 0 ? "#0072b2" : "#c26a00";
+        if (sp.axis === 0) {
+          el("line", {
+            x1: sx(sp.val, ds.w), y1: sy(sp.box.y0, ds.h),
+            x2: sx(sp.val, ds.w), y2: sy(sp.box.y1, ds.h),
+            stroke: col, "stroke-width": isLast ? 3.2 : 2.0,
+            "stroke-dasharray": sp.depth === 0 ? "none" : "6,3",
+          }, svg);
+          const lbl = el("text", {
+            x: sx(sp.val, ds.w) + 5, y: sy(sp.box.y1, ds.h) + 15,
+            "font-size": 11.5, "font-weight": 700, fill: col, "font-family": "Fira Code, monospace",
+          }, svg);
+          lbl.textContent = `x=${sp.val.toFixed(1)}`;
+        } else {
+          el("line", {
+            x1: sx(sp.box.x0, ds.w), y1: sy(sp.val, ds.h),
+            x2: sx(sp.box.x1, ds.w), y2: sy(sp.val, ds.h),
+            stroke: col, "stroke-width": isLast ? 3.2 : 2.0,
+            "stroke-dasharray": sp.depth === 0 ? "none" : "6,3",
+          }, svg);
+          const lbl = el("text", {
+            x: sx(sp.box.x0, ds.w) + 6, y: sy(sp.val, ds.h) - 6,
+            "font-size": 11.5, "font-weight": 700, fill: col, "font-family": "Fira Code, monospace",
+          }, svg);
+          lbl.textContent = `y=${sp.val.toFixed(1)}`;
+        }
+      });
+
+      // Draw points
+      ds.pts.forEach((p) => {
+        el("circle", { cx: sx(p.x, ds.w), cy: sy(p.y, ds.h), r: 10.5, fill: "#1a2024", stroke: "#ffffff", "stroke-width": 1.8 }, svg);
+        const t = el("text", {
+          x: sx(p.x, ds.w), y: sy(p.y, ds.h) - 14, "text-anchor": "middle",
+          "font-size": 11.5, "font-weight": 700, fill: "#1a2024", "font-family": "Fira Code, monospace",
+          "paint-order": "stroke", stroke: "#ffffff", "stroke-width": 4,
+        }, svg);
+        t.textContent = p.id;
+      });
+
+      // Compute max leaf aspect ratio on final leaves
+      let maxAspect = 1.0;
+      built.leaves.forEach((lf) => {
+        const bw = Math.max(0.01, lf.box.x1 - lf.box.x0);
+        const bh = Math.max(0.01, lf.box.y1 - lf.box.y0);
+        const asp = Math.max(bw / bh, bh / bw);
+        if (asp > maxAspect) maxAspect = asp;
+      });
+
+      document.getElementById("st-splits").textContent = `${splitStep} / ${built.splits.length}`;
+      document.getElementById("st-aspect").textContent = `${maxAspect.toFixed(1)}×`;
+      document.getElementById("st-nodes").textContent = `${built.nodes.length}`;
+      const aspBox = document.getElementById("box-aspect");
+      aspBox.className = maxAspect > 4.0 ? "stat warn" : "stat good";
+
+      const desc = rule === "longest"
+        ? `LongestSpread checks Δx vs Δy before every split, keeping leaf aspect ratio at ${maxAspect.toFixed(1)}× on ${ds.name}.`
+        : `Cyclic alternates x → y → x regardless of cloud shape, stretching leaf boxes to ${maxAspect.toFixed(1)}× aspect ratio on ${ds.name}.`;
+      document.getElementById("desc").textContent = desc;
+
+      // Render arena table
+      const tbody = document.getElementById("arena-body");
+      tbody.innerHTML = "";
+      const activeNodeId = shown.length ? shown[shown.length - 1].nodeId : -1;
+      built.nodes.slice(0, 9).forEach((nd) => {
+        const tr = document.createElement("tr");
+        if (nd.id === activeNodeId) tr.classList.add("current");
+        if (nd.leaf) {
+          tr.innerHTML = `<td>#${nd.id}</td><td>Leaf</td><td>—</td><td>[${nd.start}..${nd.end})</td>`;
+        } else {
+          const ax = nd.axis === 0 ? "x" : "y";
+          tr.innerHTML = `<td>#${nd.id}</td><td>Split</td><td>${ax}=${nd.val.toFixed(1)}</td><td>L:${nd.left}, R:${nd.right}</td>`;
+        }
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("ds-needle").classList.toggle("active", dsKey === "needle");
+      document.getElementById("ds-pocket").classList.toggle("active", dsKey === "pocket");
+      document.getElementById("rule-longest").classList.toggle("active", rule === "longest");
+      document.getElementById("rule-cyclic").classList.toggle("active", rule === "cyclic");
+      document.getElementById("btn-prev").disabled = splitStep === 0;
+      document.getElementById("btn-next").disabled = splitStep === built.splits.length;
+    }
+
+    document.getElementById("btn-prev").addEventListener("click", () => { splitStep = Math.max(0, splitStep - 1); render(); });
+    document.getElementById("btn-next").addEventListener("click", () => { splitStep = Math.min(built.splits.length, splitStep + 1); render(); });
+    document.getElementById("btn-all").addEventListener("click", () => { splitStep = built.splits.length; render(); });
+    document.getElementById("ds-needle").addEventListener("click", () => { dsKey = "needle"; splitStep = 99; buildTree(); render(); });
+    document.getElementById("ds-pocket").addEventListener("click", () => { dsKey = "pocket"; splitStep = 99; buildTree(); render(); });
+    document.getElementById("rule-longest").addEventListener("click", () => { rule = "longest"; buildTree(); splitStep = built.splits.length; render(); });
+    document.getElementById("rule-cyclic").addEventListener("click", () => { rule = "cyclic"; buildTree(); splitStep = built.splits.length; render(); });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "j" || (!IS_EMBED && e.key === "ArrowRight")) { splitStep = Math.min(built.splits.length, splitStep + 1); render(); }
+      else if (e.key === "k" || (!IS_EMBED && e.key === "ArrowLeft")) { splitStep = Math.max(0, splitStep - 1); render(); }
+    });
+
+    buildTree();
+    render();
+  </script>
+</body>
+</html>

@@ -376,14 +376,19 @@
       }
 
       // Closest pruned corner clamp line
+      let prunedLabel = "";
       if (bestPruned) {
+        const lx = sx(bestPruned.clx) + (bestPruned.clx <= q.x ? -8 : 8);
+        const ly = sy(bestPruned.cly) + (bestPruned.cly >= q.y ? -10 : 18);
+        const anchor = bestPruned.clx <= q.x ? "end" : "start";
         out += `<line x1="${sx(q.x)}" y1="${sy(q.y)}" x2="${sx(bestPruned.clx)}" y2="${sy(bestPruned.cly)}" stroke="#b43b28" stroke-width="2.2"/>`;
         out += `<circle cx="${sx(bestPruned.clx)}" cy="${sy(bestPruned.cly)}" r="5" fill="#b43b28"/>`;
-        out += `<text x="${sx((q.x + bestPruned.clx) / 2) - 4}" y="${sy((q.y + bestPruned.cly) / 2) - 8}" text-anchor="middle" font-family="var(--mono)" font-size="12" font-weight="700" fill="#8c2a1b">d²=${bestPruned.d2.toFixed(1)}</text>`;
+        prunedLabel = `<text x="${lx}" y="${ly}" text-anchor="${anchor}" font-family="var(--mono)" font-size="12" font-weight="700" fill="#8c2a1b" paint-order="stroke" stroke="#ffffff" stroke-width="3.5">d²=${bestPruned.d2.toFixed(1)}</text>`;
       }
 
       // Search circle
       out += `<ellipse cx="${sx(q.x)}" cy="${sy(q.y)}" rx="${rx(r)}" ry="${ry(r)}" fill="#e8f3fa" fill-opacity="0.38" stroke="#0072b2" stroke-width="2" stroke-dasharray="7 5"/>`;
+      out += prunedLabel;
 
       // Atoms
       ATOMS.forEach((a) => {
