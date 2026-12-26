@@ -1,109 +1,69 @@
 # Algorithms & Data Structures (IT013IU)
 
-Undergraduate coursework, algorithm implementations, analytical reports, and problem sets for **IT013IU – Algorithms & Data Structures**.
+Coursework, Java implementations, lab reports, and exam review materials for **IT013IU – Algorithms & Data Structures** at International University – VNU-HCM (Tran Quoc Hoang, `BTBTWE24036`). All solutions use standard Java (`java.util`, `java.io`) with no external dependencies, paired with time/space complexity analysis and normal, boundary, and adversarial test cases.
 
-- **Author:** Tran Quoc Hoang
-- **Student ID:** BTBTWE24036
-- **Focus:** Applied algorithms and data structures using standard Java, emphasizing algorithmic complexity, proof of correctness, and clean structural design.
-
----
-
-## Repository Overview
+## Repository Layout
 
 ```text
 dsa-java-2026/
-├── final-project/             # Final project guidelines, plans, and pointer to shared repo (`ht2905/protein-pocket-analyzer`)
-├── in-class-assignments/      # In-class algorithmic exercises and quizzes
-├── lecture-slides/            # Official course theoretical slides
-├── midterm-review/            # Comprehensive review guide, cheatsheets, and exam solutions
-├── practical-modules/         # Laboratory specifications, problem sets, implementations, and reports
-└── src/                       # Standalone algorithmic implementations
+├── AGENTS.md                  # Repo conventions and workflow notes
+├── final-exam-review/         # Past final exam papers (2021, 2023, 2024 HK2)
+├── final-project/             # Final project rubric, plans, audits, slides, and widgets
+├── in-class-assignments/      # Session exercises (04, 05, 07, 09, 10) and Lab 05 quiz
+├── lecture-slides/            # Official course slide decks
+├── midterm-review/            # Review handbook, Typst cheatsheets, and mock exam solutions
+├── practical-modules/         # Lab specs, Java solutions, and reports (Labs 01–03, 06–10)
+└── src/                       # Standalone implementations (BinarySearchDescending.java)
 ```
 
----
+## Labs, Exercises & Final Project
 
-## Curriculum Structure & Problem Sets
+| Module | Topics & Implementations |
+| :--- | :--- |
+| `practical-modules/lab-01/` | Array fundamentals: prefix/suffix arrays, arithmetic-progression missing element, frequency indexing, and subarray element-contribution weighting. |
+| `practical-modules/lab-02/` | Sorting & search: Bubble, Selection, and Insertion sort with comparison/swap counters; binary search (lower/upper bounds); two-pointer and sliding-window subarrays. |
+| `practical-modules/lab-03/` | Linear ADTs: dynamic resizing arrays, circular ring buffers, monotonic deques for sliding-window extrema, monotonic stacks (Next Greater Element), and an LRU cache (hash map + doubly linked list). |
+| `practical-modules/lab-06/` | VJudge problem solving: prefix sums, binary search on the answer, difference arrays, and greedy problems. |
+| `practical-modules/lab-07/` | Trees & heaps: complete binary trees, rooted trees, preorder/inorder/postorder traversals, BST insertion/search, priority queues, tree reconstruction, and distance/parity traversals. |
+| `practical-modules/lab-08/` | Hashing: database bucket indexing, inventory sales aggregation, club intersection, online devices tracking, and unique playlist windows. |
+| `practical-modules/lab-09/` | Final review practice: BST construction, deletions, and traversals; AVL rotations; Java driver and tests (`Solution.java`, `TestLab09.java`). |
+| `practical-modules/lab-10/` | Mock final exam: Lomuto Quick Sort, Merge Sort, Shell Sort, and separate-chaining traces plus Java exercises for BSTs, binary trees, BFS, and DFS (`TestLab10.java`). |
+| `in-class-assignments/` | CLRS Merge Sort, singly linked list (`SLList`), Lab 05 quiz problems, quadratic probing, and session exercises (sessions 04, 05, 07, 09, 10). |
+| `final-project/` | **Protein Pocket Geometry Analyzer:** rubric, planning docs, plan audits, and Quarto presentation slides/widgets. Working Rust crate, benchmarks, and GUI live in [`ht2905/protein-pocket-analyzer`](https://github.com/ht2905/protein-pocket-analyzer). |
 
-Overview of algorithmic techniques and complexity evaluations across the curriculum:
+## Build & Run
 
-- **Lab 01 – Array Fundamentals & Invariant Verification:**
-  Single-pass prefix and suffix arrays, missing element arithmetic progressions, frequency indexing, and subarray element-contribution weighting.
-- **Lab 02 – Sorting, Binary Search & Sliding Windows:**
-  Comparison counts and swap profiling across Bubble, Selection, and Insertion sorts; standard binary search with lower/upper bound variants; dynamic two-pointer and sliding window subarrays.
-- **Lab 03 – Abstract Data Types, Stacks, Queues & Monotonic Structures:**
-  Dynamic resizing arrays with amortized $O(1)$ scaling; circular ring buffers; monotonic deques for sliding window extrema; monotonic stacks for Next Greater Element (NGE) evaluation; and LRU Cache combining hash maps with doubly linked lists.
-- **Lab 06 – Algorithmic Problem Solving (VJudge):**
-  Prefix sums, binary search on the answer, difference arrays, and greedy optimization problem sets.
-- **Lab 07 – Trees, Heaps & Graph/Tree Traversals:**
-  Complete binary trees, rooted trees, preorder/inorder/postorder tree walks, Binary Search Trees (insertion & search), priority queues, tree reconstruction, and tree parity/distance traversals.
-- **In-Class Assignments & Final Project:**
-  CLRS-aligned divide-and-conquer Merge Sort with sentinels, custom singly linked lists (`SLList`), session exercises, and final project planning docs (`final-project/`, implementation hosted at [ht2905/protein-pocket-analyzer](https://github.com/ht2905/protein-pocket-analyzer)).
-
----
-
-## Design Principles & Course Philosophy
-
-1. **Clarity & Readability Over Premature Optimization:**
-   Code is structured cleanly with explicit variable naming, intuitive flow control, and comprehensive problem statements. Designed specifically for clear learning and pedagogical review.
-2. **Zero Non-Standard Dependencies:**
-   All solutions rely strictly on Java's core library (`java.util`, `java.io`). No external frameworks are required.
-3. **Rigorous Asymptotic Complexity:**
-   Every problem implementation is accompanied by formal time and auxiliary space complexity evaluations, backed by empirical operation counters where relevant.
-4. **Exhaustive Testing:**
-   Each lab problem is validated against three tiers of test cases:
-   - **Normal Cases:** Standard operational inputs and representative scenarios.
-   - **Boundary Cases:** Empty arrays ($n = 0$), single-element sets ($n = 1$), minimum/maximum values, and full capacities.
-   - **Adversarial / Tricky Cases:** Strictly reversed orders, identical elements, alternating sequences, and negative IDs.
-
----
-
-## How to Build and Run
-
-### Prerequisites
-- Java Development Kit (JDK) 17 or higher
-- Standard terminal shell (`bash`, `zsh`)
-
-### Compiling and Running Standalone Solutions
-
-Compile and run Java source files directly using `javac` and `java`:
+Requires JDK 17 or newer. Compile and run standalone solutions directly with `javac` and `java`:
 
 ```bash
-# Example: Run Lab 02 Problem 01 (Sorting comparison driver)
+# Lab 02 Problem 01 (sorting comparison driver)
 javac practical-modules/lab-02/src/Problem01_CalibrationOffsetOrdering.java practical-modules/lab-02/src/SortUtils.java
 java -cp practical-modules/lab-02/src Problem01_CalibrationOffsetOrdering
 
-# Example: Run Lab 03 Problem 05 (Peak Passenger Window - Sliding Window Maximum)
-javac practical-modules/lab-03/src/Problem05_PeakPassengerWindow.java
-java -cp practical-modules/lab-03/src Problem05_PeakPassengerWindow
-
-# Example: Run Lab 07 Problem A (Complete Binary Tree)
+# Lab 07 Problem A (complete binary tree)
 javac practical-modules/lab-07/src/problem-a_complete-binary-tree/Main.java
 java -cp practical-modules/lab-07/src/problem-a_complete-binary-tree Main
 
-# Example: Run Lab 05 Quiz Problem 02 (Balance)
-javac in-class-assignments/lab-05-quiz/problem-02/Main.java
-java -cp in-class-assignments/lab-05-quiz/problem-02 Main
+# Lab 08 Problem A (hashing)
+javac practical-modules/lab-08/src/problem-a_database-buckets/Main.java
+java -cp practical-modules/lab-08/src/problem-a_database-buckets Main
+
+# Lab 10 mock exam test driver
+javac practical-modules/lab-10/src/*.java
+java -cp practical-modules/lab-10/src TestLab10
 ```
 
-### Running Test Cases
-For problems accepting standard input (e.g., in-class quizzes or Lab 03 interactive command streams), provide inputs interactively or redirect from a file:
+For problems that read standard input (such as quizzes or interactive command streams), redirect an input file:
 
 ```bash
 java -cp in-class-assignments/lab-05-quiz/problem-01 Main < input.txt
 ```
 
----
+## Study & Reference Materials
 
-## Reference Materials & Guides
-
-- **Midterm Master Handbook (`midterm-review/review-guide/midterm-review-book.md`):**
-  A first-principles guide tailored for bioinformaticians transitioning to DSA, covering memory models (Stack vs. Heap), reference semantics, Big-O mechanics, and recursion frames.
-- **Java Shorthands Cheatsheet (`midterm-review/cheatsheets/java-shorthands.md`):**
-  Fast I/O patterns, IDE live templates, lambda comparators, and heap/map idioms.
-- **Exam Cheatsheets (`midterm-review/cheatsheets/4-column/`):**
-  Calibrated 8-page 4-column Typst cheatsheets with algorithmic templates and reversal rules.
-- **Midterm Review Cheatsheets (`practical-modules/docs/lab-04/`):**
-  Summary reference sheets covering algorithm analysis and core data structures.
-- **Course Lecture Slides (`lecture-slides/`):**
-  Curriculum slide presentations spanning computational complexity, linear collections, sorting algorithms, and recursion trees.
-- **Textbook Alignment:** Cormen, Leiserson, Rivest, Stein (CLRS) – *Introduction to Algorithms*.
+- [`midterm-review/review-guide/midterm-review-book.md`](midterm-review/review-guide/midterm-review-book.md): memory models (stack vs. heap), Java reference semantics, Big-O mechanics, and recursion frames.
+- [`midterm-review/cheatsheets/java-shorthands.md`](midterm-review/cheatsheets/java-shorthands.md): fast I/O, lambda comparators, and collection idioms.
+- [`midterm-review/cheatsheets/4-column/`](midterm-review/cheatsheets/4-column/): multi-column Typst exam cheatsheets.
+- [`practical-modules/docs/lab-04/`](practical-modules/docs/lab-04/): algorithm analysis and core data-structure summary sheets.
+- [`final-exam-review/sample-exams/`](final-exam-review/sample-exams/): past HK2 final exams (2021, 2023, 2024).
+- Course textbook: Cormen, Leiserson, Rivest, and Stein (CLRS), *Introduction to Algorithms*.
